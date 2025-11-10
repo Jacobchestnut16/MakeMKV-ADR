@@ -1,0 +1,12 @@
+{
+  "version-type" : "Windows",
+  "JELLY-STAT": false,
+  "AUTO-RIP-TIMER": 60,
+  "AUTO-EJECT": true,
+  "OUTPUT-SCHEMA": {
+    "EXTRAS": "folder",
+    "BEHIND-THE-SCENES": "folder",
+    "MULTI-MAIN-FEATURE-ATTEMPT": "naming"
+  },
+  "EXTRACT": ["main-feature","behind-the-scenes","all"]
+}

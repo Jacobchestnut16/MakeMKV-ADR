@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>JellyStat-ADR</title>
+    <style>
+        body { background: #0f0f0f; color: #00ff9c; font-family: monospace; padding: 20px; }
+        .drive { display: inline-block; width: 200px; height: 120px; margin: 15px;
+            background: #1a1a1a; border-radius: 12px; text-align: center; line-height: 120px;
+            font-size: 18px; cursor: pointer; transition: 0.2s; }
+        .drive:hover { background: #00ff9c22; }
+        pre { background: #111; padding: 15px; border-radius: 10px; overflow-y: auto; max-height: 70vh; }
+        body { background: #928d9a; color: #373a38; font-family:monospace; padding:20px; }
+        table { width:100%; border-collapse:collapse; margin-top:20px; }
+        th, td { border:1px solid #333; padding:8px; text-align:left; }
+        th { background: #dff4a6; }
+        tr:nth-child(even){ background: #6c6969; }
+        button { background: #ddf2a5; color: #373a38; border:none; padding:6px 12px; cursor:pointer; }
+        button:hover { background: #93a36d; }
+        div.flex-row{
+            display: flex;
+            flex-direction: row;
+        }
+        .drive { display: inline-block; width: 200px; height: 120px; margin: 15px;
+            background: #92a26c; border-radius: 12px; text-align: center; line-height: 120px;
+            font-size: 18px; cursor: pointer; transition: 0.2s; }
+        nav{
+            width: 100%;
+            margin: 0;
+            padding: 5px;
+            background: #333333;
+            color: #7295b8;
+            display: flex;
+            flex-direction: row;
+        }
+        nav a{
+            color: #7295b8;
+            text-decoration: none;
+            font-size: 25px;
+            margin: 5px;
+        }
+        .dropdown-container{
+            position: relative;
+            display: block;
+        }
+        .dropdown-menu{
+            /*display: none;*/
+        }
+        .dropdown-container:hover .dropdown-menu:hover{
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            top: 0;
+        }
+    </style>
+</head>
+<nav>
+    <a href="/">Home</a>
+    <a href="#config">Config</a>
+    <div class="dropdown-container">
+        <a>Disc Info</a>
+        <div class="dropdown-menu">
+            {% for drive in drives %}
+            <a href="/disc/{{drive[0]}}">{{drive[0]}}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <a href="#Logs">Logs</a>
+</nav>
+<h1>JellyStat-ADR</h1>
+<body>
+<h2>Detected Drives</h2>
+{% for drive in drives %}
+<div class="drive" data-drive="{{ drive }}" onclick="startRead(this.dataset.drive)">
+    {{ drive }}
+</div>
+{% endfor %}
+
+<h3>Logs</h3>
+<pre id="log"></pre>
+
+<script>
+    let evt;
+    const logElem = document.getElementById("log");
+
+    function startRead(drive) {
+        logElem.textContent = "";
+        if (evt) evt.close();
+        evt = new EventSource(`/read/${encodeURIComponent(drive)}`);
+
+        evt.onmessage = e => {
+            logElem.textContent += e.data + "\n";
+            logElem.scrollTop = logElem.scrollHeight;
+            if (e.data.trim() === "[COMPLETE]") {
+                evt.close();
+                window.location.href = `/disc/${encodeURIComponent(drive)}`;
+            }
+        };
+
+        evt.onerror = err => {
+            console.error("SSE error", err);
+            evt.close();
+        };
+    }
+</script>
+</body>
+</html>
