@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ drive }} Info</title>
+    <style>
+        body { background: #0f0f0f; color: #00ff9c; font-family: monospace; padding: 20px; }
+        .drive { display: inline-block; width: 200px; height: 120px; margin: 15px;
+            background: #1a1a1a; border-radius: 12px; text-align: center; line-height: 120px;
+            font-size: 18px; cursor: pointer; transition: 0.2s; }
+        .drive:hover { background: #00ff9c22; }
+        pre { background: #111; padding: 15px; border-radius: 10px; overflow-y: auto; max-height: 70vh; }
+        body { background: #928d9a; color: #373a38; font-family:monospace; padding:20px; }
+        table { width:100%; border-collapse:collapse; margin-top:20px; }
+        th, td { border:1px solid #333; padding:8px; text-align:left; }
+        th { background: #dff4a6; }
+        tr:nth-child(even){ background: #6c6969; }
+        button { background: #ddf2a5; color: #373a38; border:none; padding:6px 12px; cursor:pointer; }
+        button:hover { background: #93a36d; }
+        div.flex-row{
+            display: flex;
+            flex-direction: row;
+        }
+        .drive { display: inline-block; width: 200px; height: 120px; margin: 15px;
+            background: #92a26c; border-radius: 12px; text-align: center; line-height: 120px;
+            font-size: 18px; cursor: pointer; transition: 0.2s; }
+        nav{
+            width: 100%;
+            margin: 0;
+            padding: 5px;
+            background: #333333;
+            color: #7295b8;
+        }
+        nav a{
+            color: #7295b8;
+            text-decoration: none;
+            font-size: 25px;
+            margin: 5px;
+        }
+        .hide{display: none;}
+    </style>
+</head>
+<body>
+<nav>
+    <a href="/">Home</a>
+    <a href="#config">Config</a>
+    <a href="#disc-info">Disc Info</a>
+    <a href="#Logs">Logs</a>
+</nav>
+<h1>JellyStat-ADR Disc Info</h1>
+
+<!--<div class="flex-row" style="gap: 50px;">-->
+<!--    <div>-->
+<!--        <h2>{{ disc_title if disc_title else 'LOAD_DISC_PLEASE' }}</h2>-->
+<!--        <button id="selectAllBtn">Select All</button>-->
+<!--        <button id="deselectAllBtn">Deselect All</button>-->
+<!--    </div>-->
+
+<!--    <div>-->
+<!--        <h4>Load New Disc:</h4>-->
+<!--        {% for drive in drives %}-->
+<!--        <div class="drive" data-drive="{{ drive }}" onclick="startRead(this.dataset.drive)">-->
+<!--            {{ drive }}-->
+<!--        </div>-->
+<!--        {% endfor %}-->
+<!--    </div>-->
+<!--</div>-->
+
+<!--<table>-->
+<!--    <thead>-->
+<!--    <tr>-->
+<!--        <th>Select</th>-->
+<!--        <th>Title #</th>-->
+<!--        <th>Length</th>-->
+<!--        <th>Chapters</th>-->
+<!--        <th>File Output</th>-->
+<!--        <th>Size</th>-->
+<!--    </tr>-->
+<!--    </thead>-->
+<!--    <tbody id="main-titles">-->
+<!--    {% for title in titles %}-->
+<!--    <tr>-->
+<!--        <td><input type="checkbox" class="title-checkbox" data-title="{{ loop.index0 }}"></td>-->
+<!--        <td>{{ loop.index0 }}</td>-->
+<!--        <td>-->
+<!--            {{ title.length }}-->
+<!--            {% if 'mainfeature' in title %}-->
+<!--            Main Feature-->
+<!--            {% endif %}-->
+<!--        </td>-->
+<!--        <td>{{ title.chapter_count }}</td>-->
+<!--        <td>{{ title.file_output }}</td>-->
+<!--        <td>{{ title.size_human }}</td>-->
+<!--    </tr>-->
+<!--    {% endfor %}-->
+<!--    </tbody>-->
+<!--</table>-->
+
+
+<div class="controls">
+  <div id="tmdb-container" class="hide">
+    <label for="tmdbSelect">TMDB candidates:</label>
+    <select id="tmdbSelect"></select>
+  </div>
+
+  <div style="margin-left:auto">
+    <button id="selectAllBtn">Select All</button>
+    <button id="deselectAllBtn">Deselect All</button>
+  </div>
+    <div>
+        <h4>Load New Disc:</h4>
+        {% for drive in drives %}
+        <div class="drive" data-drive="{{ drive }}" onclick="startRead(this.dataset.drive)">
+            {{ drive }}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<table id="titles-table">
+  <thead>
+    <tr>
+      <th>Select</th><th>Title #</th><th>Length</th><th>Chapters</th><th>File Output</th><th>Size</th>
+    </tr>
+  </thead>
+  <tbody id="main-titles"></tbody>
+</table>
+
+<div class="flex-row" style="gap: 55px; margin: 0 auto; width: 100%;">
+    <div>RIP-DISC</div>
+    <div>BACKUP-DISC</div>
+    <div>EJECT</div>
+</div>
+
+<div id="log-placeholder" class="hide">
+    <h3>Logs</h3>
+    <pre id="log"></pre>
+</div>
+
+<script>
+  // server-provided result list
+  const results = {{ results | tojson }};
+  const tmdbSelect = document.getElementById('tmdbSelect');
+  const tmdbContainer = document.getElementById('tmdb-container');
+  const mainTitles = document.getElementById('main-titles');
+  const discTitle = document.getElementById('disc-title');
+  const logPlaceholder = document.getElementById('log-placeholder');
+  const logElem = document.getElementById('log');
+
+  // initialize dropdown if multiple results
+  function initResults() {
+    if (!results || results.length === 0) {
+      discTitle.textContent = "No results";
+      return;
+    }
+    // populate dropdown when >1 candidate
+    if (results.length > 1) {
+      tmdbContainer.classList.remove('hide');
+      tmdbSelect.innerHTML = "";
+      results.forEach((r, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = r.title || (`Candidate ${idx}`);
+        tmdbSelect.appendChild(opt);
+      });
+      tmdbSelect.addEventListener('change', e => renderCandidate(parseInt(e.target.value)));
+    } else {
+      tmdbContainer.classList.add('hide');
+    }
+    // initial render first candidate
+    renderCandidate(0);
+  }
+
+  function renderCandidate(idx) {
+    const cand = results[idx];
+    if (!cand) return;
+    discTitle.textContent = cand.title || "Unknown Title";
+    // clear table
+    mainTitles.innerHTML = "";
+    (cand.titles || []).forEach((t, i) => {
+      const tr = document.createElement('tr');
+      if (t.mainfeature || t.mainfeature === true) tr.classList.add('mainfeature');
+      tr.innerHTML = `
+        <td><input type="checkbox" class="title-checkbox" data-title="${i}"></td>
+        <td>${t.index ?? i}</td>
+        <td>${t.length ?? ""} ${t.mainfeature ? "<strong>MAIN</strong>" : ""}</td>
+        <td>${t.chapter_count ?? ""}</td>
+        <td>${t.file_output ?? ""}</td>
+        <td>${t.size_human ?? ""}</td>
+      `;
+      mainTitles.appendChild(tr);
+    });
+    // rebind checkboxes
+    bindCheckboxButtons();
+  }
+
+  function bindCheckboxButtons(){
+    // select/deselect buttons operate on the current table rows
+    const selectAllBtn = document.getElementById('selectAllBtn');
+    const deselectAllBtn = document.getElementById('deselectAllBtn');
+    selectAllBtn.onclick = () => document.querySelectorAll('#main-titles .title-checkbox').forEach(cb => cb.checked = true);
+    deselectAllBtn.onclick = () => document.querySelectorAll('#main-titles .title-checkbox').forEach(cb => cb.checked = false);
+  }
+
+  // If UI needs to show live logs when re-reading, expose a function to toggle
+  function showLogs() {
+    logPlaceholder.classList.remove('hide');
+    mainTitles.classList.add('hide');
+  }
+
+  // init
+  initResults();
+</script>
+<!--<script>-->
+<!--    let evt;-->
+<!--    const logElem = document.getElementById("log");-->
+
+<!--    function startRead(drive) {-->
+<!--        document.getElementById('log-placeholder').className = "";-->
+<!--        document.getElementById('main-titles').className = "hide";-->
+<!--        logElem.textContent = "";-->
+<!--        if (evt) evt.close();-->
+<!--        evt = new EventSource(`/read/${encodeURIComponent(drive)}`);-->
+
+<!--        evt.onmessage = e => {-->
+<!--            logElem.textContent += e.data + "\n";-->
+<!--            logElem.scrollTop = logElem.scrollHeight;-->
+<!--            if (e.data.trim() === "[COMPLETE]") {-->
+<!--                evt.close();-->
+<!--                window.location.href = `/disc/${encodeURIComponent(drive)}`;-->
+<!--            }-->
+<!--        };-->
+
+<!--        evt.onerror = err => {-->
+<!--            console.error("SSE error", err);-->
+<!--            evt.close();-->
+<!--        };-->
+<!--    }-->
+
+
+<!--    const selectAllBtn = document.getElementById('selectAllBtn');-->
+<!--    const deselectAllBtn = document.getElementById('deselectAllBtn');-->
+<!--    const checkboxes = document.querySelectorAll('.title-checkbox');-->
+
+<!--    selectAllBtn.onclick = () => checkboxes.forEach(cb => cb.checked = true);-->
+<!--    deselectAllBtn.onclick = () => checkboxes.forEach(cb => cb.checked = false);-->
+<!--</script>-->
+</body>
+</html>
